@@ -21,6 +21,9 @@ written against v1 will need updating, the notes below cover what changed.
 - The documentation has moved to
   [ryanndu.github.io/pyvolleydata](https://ryanndu.github.io/pyvolleydata/).
 - Data is read as parquet, so `pyarrow` is now a dependency.
+- `seasons=None` returns every published season, and a season isn't capped at
+  the current year, since LOVB's 2027 season opens in December 2026. Asking
+  for a season with no data gives a warning instead of an error.
 
 ## v1.0.1 (2026-02-01)
 

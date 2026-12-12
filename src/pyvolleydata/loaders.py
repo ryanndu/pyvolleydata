@@ -1,5 +1,5 @@
 import io
-from datetime import UTC, datetime
+import warnings
 
 import pandas as pd
 import requests
@@ -20,12 +20,13 @@ def _load(league: str, dataset: str, seasons: int | list[int] | None) -> pd.Data
         seasons: A season, a list of seasons, or None for all of them.
 
     Returns:
-        The dataset as published, filtered to the requested seasons.
+        The dataset as published, filtered to the requested seasons. A
+        requested season with no rows gives a warning.
 
     Raises:
         TypeError: If seasons isn't an int, a list of ints, or None.
-        ValueError: If the league is unknown, or a season is outside
-            the range of available data.
+        ValueError: If the league is unknown, or a season is before the
+            league's first season.
         ConnectionError: If the data couldn't be downloaded.
     """
     league = _validate_league(league)
@@ -41,6 +42,15 @@ def _load(league: str, dataset: str, seasons: int | list[int] | None) -> pd.Data
         raise ConnectionError(f"Could not download {league} {dataset} data from {url}") from error
 
     frame = pd.read_parquet(io.BytesIO(response.content))
+    if seasons is None:
+        return frame
+
+    missing = sorted(set(seasons) - set(frame["season"]))
+    if missing:
+        warnings.warn(
+            f"No {league} {dataset} data for season(s) {', '.join(map(str, missing))}",
+            stacklevel=3,
+        )
     return frame[frame["season"].isin(seasons)].reset_index(drop=True)
 
 
@@ -66,8 +76,11 @@ def _validate_league(league: str) -> str:
     return league.lower()
 
 
-def _validate_seasons(league: str, seasons: int | list[int] | None) -> list[int]:
+def _validate_seasons(league: str, seasons: int | list[int] | None) -> list[int] | None:
     """Checks that seasons is a usable season collection for one league.
+
+    There is no upper bound: a season can open in the calendar year before
+    its name (LOVB's 2027 season starts in December 2026).
 
     Args:
         league: The league being loaded, already validated.
@@ -76,18 +89,16 @@ def _validate_seasons(league: str, seasons: int | list[int] | None) -> list[int]
     Raises:
         TypeError: If seasons isn't an int, a list of ints, or None.
         TypeError: If a season in seasons isn't an int.
-        ValueError: If the season is out of range.
+        ValueError: If a season is before the league's first season.
 
     Returns:
-        The requested seasons as a list. If None was given, every season
-            from the league's first through the current year.
+        The requested seasons as a list, or None for every published season.
 
     """
     first_season = LEAGUES[league]
-    latest = datetime.now(UTC).year
 
     if seasons is None:
-        return list(range(first_season, latest + 1))
+        return None
     if isinstance(seasons, bool):
         raise TypeError("Expected an integer season, got bool")
     if isinstance(seasons, int):
@@ -100,8 +111,8 @@ def _validate_seasons(league: str, seasons: int | list[int] | None) -> list[int]
     for season in seasons:
         if isinstance(season, bool) or not isinstance(season, int):
             raise TypeError(f"Expected an integer season, got {type(season).__name__}")
-        if not first_season <= season <= latest:
-            raise ValueError(f"Season {season} out of range ({first_season}-{latest})")
+        if season < first_season:
+            raise ValueError(f"Season {season} is before {league}'s first season ({first_season})")
 
     return seasons
 
