@@ -11,9 +11,9 @@ Three leagues are covered:
 
 | League | Code | Seasons |
 | --- | --- | --- |
-| Major League Volleyball | `mlv` | 2024 onwards |
-| League One Volleyball | `lovb` | 2025 onwards |
-| Athletes Unlimited Pro Volleyball | `aupvb` | 2021 to 2025 |
+| [Major League Volleyball](https://mlvb.com) | `mlv` | 2024 onwards |
+| [League One Volleyball](https://www.lovb.com) | `lovb` | 2025 onwards |
+| [Athletes Unlimited Pro Volleyball](https://auprosports.com/volleyball/) | `aupvb` | 2022 to 2025 |
 
 ## Installation
 
@@ -35,9 +35,9 @@ print(
     schedule[
         [
             "start_time_utc",
-            "home_team_name",
+            "home_team",
             "home_team_set_wins",
-            "away_team_name",
+            "away_team",
             "away_team_set_wins",
         ]
     ]

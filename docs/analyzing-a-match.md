@@ -18,9 +18,9 @@ print(
         [
             "start_time_utc",
             "venue_name",
-            "home_team_name",
+            "home_team",
             "home_team_set_wins",
-            "away_team_name",
+            "away_team",
             "away_team_set_wins",
             "game_type",
         ]
@@ -58,7 +58,7 @@ final = boxscore[boxscore["match_id"] == "2464512"]
 
 print(
     final.groupby("team_name")[
-        ["attack_kills", "attack_attempts", "serve_aces", "block_points", "digs"]
+        ["attack_kills", "attack_attempts", "serve_aces", "block_points", "successful_digs"]
     ]
     .sum()
     .to_markdown()
@@ -78,7 +78,7 @@ final = players[players["match_id"] == "2464512"]
 
 totals = (
     final.groupby(["first_name", "last_name", "team_name"], as_index=False)[
-        ["attack_kills", "attack_errors", "block_points", "digs"]
+        ["attack_kills", "attack_errors", "block_points", "successful_digs"]
     ]
     .sum()
     .sort_values("attack_kills", ascending=False)
@@ -89,8 +89,8 @@ print(totals.head(6).to_markdown(index=False))
 
 ## Every touch
 
-Play-by-play is one row per touch, in order. `skill` names what the player
-did and `effect_code` says how it came off.
+Play-by-play is one row per touch, in order. `action_name` names what the player
+did and `outcome` says how it came off.
 
 ```python exec="true" source="above"
 import pyvolleydata
@@ -99,13 +99,13 @@ pbp = pyvolleydata.load_pbp("mlv", 2026)
 final = pbp[pbp["match_id"] == "2464512"]
 
 print(
-    final[["set_number", "rally_number", "play_number", "team_side", "skill", "effect_code"]]
+    final[["set_number", "point_number", "play_number", "team_involved", "action_name", "outcome"]]
     .head(8)
     .to_markdown(index=False)
 )
 ```
 
-The effect codes run from `#` for a terminal winner through `+`, `!`, `-` and
+The outcome codes run from `#` for a terminal winner through `+`, `!`, `-` and
 `/` down to `=` for an error.
 
 ```python exec="true" source="above"
@@ -114,9 +114,9 @@ import pyvolleydata
 pbp = pyvolleydata.load_pbp("mlv", 2026)
 final = pbp[pbp["match_id"] == "2464512"]
 
-attacks = final[final["skill"] == "attack"]
+attacks = final[final["action_name"] == "attack"]
 
-print(attacks.groupby("team_side")["effect_code"].value_counts().unstack(fill_value=0).to_markdown())
+print(attacks.groupby("team_involved")["outcome"].value_counts().unstack(fill_value=0).to_markdown())
 ```
 
 ## How the fifth set went
@@ -130,7 +130,7 @@ import pyvolleydata
 pbp = pyvolleydata.load_pbp("mlv", 2026)
 fifth = pbp[(pbp["match_id"] == "2464512") & (pbp["set_number"] == 5)]
 
-rallies = fifth.groupby("rally_number")[["home_score", "away_score"]].max()
+rallies = fifth.groupby("point_number")[["home_score", "away_score"]].max()
 rallies["home_lead"] = rallies["home_score"] - rallies["away_score"]
 
 print(rallies.tail(8).to_markdown())
@@ -162,7 +162,7 @@ skills = {
     "attack_kills": "Kills",
     "attack_attempts": "Attacks",
     "block_points": "Blocks",
-    "digs": "Digs",
+    "successful_digs": "Digs",
     "receptions": "Receptions",
 }
  
